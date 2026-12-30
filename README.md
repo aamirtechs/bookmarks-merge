@@ -79,7 +79,12 @@ globally by normalized URL: the first occurrence wins, unless
 `--keep-newest` is given, in which case a later duplicate with a newer
 ADD_DATE replaces the kept title and date (the position stays where
 the first occurrence was). A duplicate dropped from one folder is
-still reported in `--json` output with its folder and both titles.
+still appears in `--json` output with its folder and both titles.
+
+To review title choices before writing the merged file, run
+`bookmarks-merge first.html second.html --dry-run --report-duplicates`.
+Each line shows the folder where a duplicate was encountered and which
+title was dropped or kept at that point. Use `--json` for the full list.
 
 ## URL normalization
 
@@ -111,6 +116,7 @@ distinct bookmark. Relative links and non-HTTP schemes (such as
 | `--flatten` | drop folders left empty after the merge |
 | `--check` | report only, write nothing; exit 1 if duplicates are found or any input fails to parse, else exit 0 |
 | `--dry-run` | show what would be written, write nothing |
+| `--report-duplicates` | list the first 10 duplicate title pairs and folders after the text summary |
 | `--json` | print the full report as JSON (includes every dropped duplicate) |
 | `--report PATH` | write the full report as JSON to a file |
 

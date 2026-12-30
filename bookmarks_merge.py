@@ -415,6 +415,11 @@ def main(argv=None):
         action="store_true",
         help="show what would be written, write nothing",
     )
+    parser.add_argument(
+        "--report-duplicates",
+        action="store_true",
+        help="list up to 10 duplicate title pairs and their folders in the text report",
+    )
     parser.add_argument("--json", action="store_true", help="print the report as JSON")
     parser.add_argument("--report", help="write the report as JSON to this path")
     args = parser.parse_args(argv)
@@ -473,6 +478,16 @@ def main(argv=None):
                 report["duplicates_dropped"],
             )
         )
+        if args.report_duplicates:
+            limit = 10
+            for item in duplicates[:limit]:
+                dropped, kept = item["dropped_title"], item["kept_title"]
+                if item.get("kept_updated"):
+                    dropped, kept = kept, dropped
+                folder = " ".join(item["folder"].splitlines())
+                print("  %s: dropped %r, kept %r" % (folder, dropped, kept))
+            if len(duplicates) > limit:
+                print("  and %d more, see --json" % (len(duplicates) - limit))
         if flattened:
             print("flattened: %d empty folder(s) removed" % flattened)
 

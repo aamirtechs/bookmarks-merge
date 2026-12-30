@@ -244,6 +244,35 @@ def test_cli_json_report(tmp_path, capsys):
     assert report["inputs"][0]["bookmarks"] == 1
 
 
+def test_report_duplicate_titles_and_folder(tmp_path, capsys):
+    url = "https://example.com"
+    path = write(tmp_path, "bookmarks.html", doc(
+        link(url, "Earlier", 1) + folder("News", link(url, "Later", 2))
+    ))
+    assert bm.main([path, "--dry-run"]) == 0
+    assert "dropped 'Later'" not in capsys.readouterr().out
+    args = [path, "--dry-run", "--report-duplicates"]
+    assert bm.main(args) == 0
+    assert "News: dropped 'Later', kept 'Earlier'" in capsys.readouterr().out
+    assert bm.main(args + ["--keep-newest"]) == 0
+    assert "News: dropped 'Earlier', kept 'Later'" in capsys.readouterr().out
+
+
+def test_report_duplicate_limit_and_json(tmp_path, capsys):
+    links = "".join(link("https://example.com", str(i)) for i in range(13))
+    path = write(tmp_path, "bookmarks.html", doc(links))
+    args = [path, "--dry-run", "--report-duplicates"]
+    assert bm.main(args) == 0
+    output = capsys.readouterr().out
+    assert output.count("(root): dropped") == 10
+    assert "and 2 more, see --json" in output
+    assert bm.main(args + ["--json"]) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert len(report["duplicates"]) == 12
+    assert bm.main([path, "--dry-run", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == report
+
+
 def test_cli_report_file_and_missing_input(tmp_path):
     first = write(tmp_path, "a.html", doc(link("https://a.example.com")))
     report_path = str(tmp_path / "report.json")
