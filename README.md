@@ -77,9 +77,13 @@ Folders merge by path. Folder names match case-insensitively, so
 and the first-seen order of folders and bookmarks. Bookmarks dedupe
 globally by normalized URL: the first occurrence wins, unless
 `--keep-newest` is given, in which case a later duplicate with a newer
-ADD_DATE replaces the kept title and date (the position stays where
-the first occurrence was). A duplicate dropped from one folder is
-still appears in `--json` output with its folder and both titles.
+ADD_DATE replaces the kept title and date in the original folder.
+A dropped duplicate still appears in `--json` output with its folder
+and both titles.
+
+Use `--sort` to alphabetize the merged HTML after deduplication. At
+every level, folders come first by name, then bookmarks by title.
+Sorting ignores case and preserves first-seen order for ties.
 
 To review title choices before writing the merged file, run
 `bookmarks-merge first.html second.html --dry-run --report-duplicates`.
@@ -114,6 +118,7 @@ distinct bookmark. Relative links and non-HTTP schemes (such as
 | `--no-dedup` | keep every bookmark, even exact duplicates |
 | `--keep-newest` | on a title conflict, keep the duplicate with the latest ADD_DATE |
 | `--flatten` | drop folders left empty after the merge |
+| `--sort` | alphabetize folders first, then bookmarks by title, ignoring case at every level |
 | `--check` | report only, write nothing; exit 1 if duplicates are found or any input fails to parse, else exit 0 |
 | `--dry-run` | show what would be written, write nothing |
 | `--report-duplicates` | list the first 10 duplicate title pairs and folders after the text summary |

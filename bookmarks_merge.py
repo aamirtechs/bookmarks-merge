@@ -21,6 +21,8 @@ Merge rules, in order:
   duplicate with a newer ADD_DATE replaces the kept title and date
   (the position stays where the first occurrence was).
   --flatten drops folders left empty after the merge.
+  --sort orders the output at every level by folder name, then by
+  bookmark title, ignoring case. Ties keep their first-seen order.
   --check validates the exports and reports duplicate counts. It exits
   1 when duplicates are found or when any input fails to parse, and
   writes no output file.
@@ -306,7 +308,7 @@ def _escape(text):
     return html.escape(text, quote=True)
 
 
-def render_html(root):
+def render_html(root, *, sort=False):
     """Render a merged tree as Netscape bookmark HTML.
 
     The output re-imports cleanly: DOCTYPE, a top-level DL, H3 folder
@@ -323,9 +325,17 @@ def render_html(root):
         "<DL><p>",
     ]
 
+    def sort_key(child):
+        if isinstance(child, Folder):
+            return (0, child.name.casefold())
+        return (1, child.title.casefold())
+
     def render_folder(folder, indent):
         pad = "    " * indent
-        for child in folder.children:
+        children = folder.children
+        if sort:
+            children = sorted(children, key=sort_key)
+        for child in children:
             if isinstance(child, Folder):
                 date = (
                     ' ADD_DATE="%d"' % child.add_date
@@ -402,6 +412,11 @@ def main(argv=None):
         "--flatten",
         action="store_true",
         help="drop folders left empty after the merge",
+    )
+    parser.add_argument(
+        "--sort",
+        action="store_true",
+        help="sort folders first, then bookmarks by title, ignoring case at every level",
     )
     parser.add_argument(
         "--check",
@@ -515,7 +530,7 @@ def main(argv=None):
 
     try:
         with open(args.out, "w", encoding="utf-8") as handle:
-            handle.write(render_html(merged))
+            handle.write(render_html(merged, sort=args.sort))
     except OSError as exc:
         print("bookmarks-merge: cannot write %s: %s" % (args.out, exc), file=sys.stderr)
         return 2
