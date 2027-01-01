@@ -220,6 +220,67 @@ def test_cli_merges_and_writes(tmp_path):
     ]
 
 
+def merge_output(tmp_path, body, *flags):
+    path = write(tmp_path, "bookmarks.html", doc(body))
+    out = tmp_path / "merged.html"
+    assert bm.main([path, "--out", str(out), *flags]) == 0
+    root, errors = bm.parse_bookmarks(out.read_text(encoding="utf-8"))
+    assert not errors
+    return root
+
+
+def test_cli_sort_is_recursive_and_opt_in(tmp_path):
+    nested = (
+        link("https://z.example.com", "Zulu")
+        + folder("Travel", "")
+        + link("https://a.example.com", "apple")
+        + folder("books", "")
+    )
+    body = (
+        link("https://b.example.com", "Beta")
+        + folder("Work", nested)
+        + link("https://c.example.com", "alpha")
+        + folder("home", "")
+    )
+
+    def labels(folder):
+        return [c.name if isinstance(c, bm.Folder) else c.title for c in folder.children]
+
+    root = merge_output(tmp_path, body)
+    assert labels(root) == ["Beta", "Work", "alpha", "home"]
+    assert labels(root.children[1]) == ["Zulu", "Travel", "apple", "books"]
+
+    root = merge_output(tmp_path, body, "--sort")
+    assert labels(root) == ["home", "Work", "alpha", "Beta"]
+    assert labels(root.children[1]) == ["books", "Travel", "apple", "Zulu"]
+
+
+def test_cli_sort_preserves_order_of_equal_titles(tmp_path):
+    body = (
+        link("https://z.example.com", "Straße")
+        + link("https://b.example.com", "Before")
+        + link("https://a.example.com", "STRASSE")
+    )
+    root = merge_output(tmp_path, body, "--sort")
+    assert [c.title for c in root.children] == ["Before", "Straße", "STRASSE"]
+
+
+def test_cli_sort_uses_final_titles_after_dedup(tmp_path):
+    url = "https://example.com"
+    body = (
+        link(url, "Zulu", 100)
+        + link("https://other.example.com", "Middle")
+        + link(url + "/", "Alpha", 200)
+    )
+    root = merge_output(tmp_path, body, "--sort")
+    assert [c.title for c in root.children] == ["Middle", "Zulu"]
+
+    root = merge_output(tmp_path, body, "--sort", "--keep-newest")
+    assert [c.title for c in root.children] == ["Alpha", "Middle"]
+    assert root.children[0].url == url
+    assert root.children[0].add_date == 200
+
+
 def test_cli_check_exit_codes(tmp_path):
     first = write(tmp_path, "a.html", doc(link("https://example.com/", "A")))
     second = write(tmp_path, "b.html", doc(link("https://example.com", "B")))
